@@ -1,0 +1,116 @@
+.conn-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0;
+}
+
+.conn-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  font-family: 'Inter', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  margin-bottom: -1px;
+}
+
+.conn-tab:hover { color: var(--text-primary); }
+
+.conn-tab.active {
+  color: #a78bfa;
+  border-bottom-color: var(--accent-primary);
+}
+
+.conn-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(124, 58, 237, 0.2);
+  color: #a78bfa;
+}
+
+.conn-count.pending { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+.conn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  padding-bottom: 60px;
+}
+
+.conn-user-card {
+  padding: 20px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.conn-avatar-link { flex-shrink: 0; }
+
+.conn-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(124, 58, 237, 0.3);
+}
+
+.conn-avatar-ph {
+  width: 52px;
+  height: 52px;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.conn-user-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.conn-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+  display: block;
+  margin-bottom: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.conn-name:hover { color: #a78bfa; }
+
+.conn-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+
+.conn-skills { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.pending-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-direction: column;
+}
+
+@media (max-width: 1024px) {
+  .conn-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 640px) {
+  .conn-grid { grid-template-columns: 1fr; }
+  .pending-actions { flex-direction: row; }
+}

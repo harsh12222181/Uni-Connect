@@ -1,0 +1,143 @@
+.social-links-grid {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: 32px;
+  align-items: flex-start;
+}
+
+.social-edit-card {
+  padding: 32px;
+}
+
+.platforms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.platform-input-group {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  transition: all 0.2s ease;
+}
+
+.platform-input-group:focus-within {
+  border-color: var(--accent-primary);
+  background: rgba(124, 58, 237, 0.05);
+}
+
+.platform-icon-wrap {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.platform-input-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.platform-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.custom-input {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  font-size: 15px !important;
+  box-shadow: none !important;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.social-preview-card {
+  padding: 40px 24px;
+  text-align: center;
+  position: sticky;
+  top: 100px;
+}
+
+.preview-header {
+  margin-bottom: 32px;
+}
+
+.preview-avatar {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 16px;
+  border-width: 3px;
+}
+
+.preview-links {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.preview-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.preview-link-btn::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--hover-color);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 0;
+}
+
+.preview-link-btn > * {
+  position: relative;
+  z-index: 1;
+}
+
+.preview-link-btn:hover {
+  transform: translateY(-3px);
+  border-color: var(--hover-color);
+}
+
+.preview-link-btn:hover::before {
+  opacity: 0.15;
+}
+
+@media (max-width: 992px) {
+  .social-links-grid {
+    grid-template-columns: 1fr;
+  }
+  .social-preview-card {
+    position: relative;
+    top: 0;
+  }
+}

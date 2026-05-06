@@ -7,7 +7,7 @@ import { ExternalLink, Users, GitBranch } from 'lucide-react';
 import './ProfilePage.css';
 
 const roleBadge = {
-  student: { class: 'badge-purple', label: 'Student' },
+  student: { class: 'badge-blue', label: 'Student' },
   alumni: { class: 'badge-cyan', label: 'Alumni' },
   mentor: { class: 'badge-emerald', label: 'Mentor' },
 };
@@ -62,8 +62,13 @@ export default function ProfilePage() {
             ) : (
               <div className="avatar-placeholder profile-avatar-placeholder">{initials}</div>
             )}
-            <h1 className="profile-name">{profile.name}</h1>
-            <span className={`badge ${roleBadge[profile.role]?.class || 'badge-purple'}`}>
+            <h1 className="profile-name">
+              {profile.name}
+              {profile.aura && (
+                <span className="aura-badge">✨ {profile.aura}</span>
+              )}
+            </h1>
+            <span className={`badge ${roleBadge[profile.role]?.class || 'badge-blue'}`}>
               {roleBadge[profile.role]?.label}
             </span>
             {profile.branch && <p className="profile-meta">{profile.branch} · {profile.year}</p>}
@@ -115,7 +120,7 @@ export default function ProfilePage() {
 
           {/* Connections count */}
           <div className="profile-connections-box glass-card">
-            <Users size={20} color="#a78bfa" />
+            <Users size={20} color="#60a5fa" />
             <span>{profile.connections?.length || 0} connection{profile.connections?.length !== 1 ? 's' : ''}</span>
           </div>
         </div>

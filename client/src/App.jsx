@@ -32,6 +32,11 @@ function App() {
     loadUser();
   }, [loadUser]);
 
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+  }, []);
+
   return (
     <BrowserRouter>
       <div className="app-wrapper">

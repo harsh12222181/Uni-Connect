@@ -96,7 +96,7 @@ const buildTFIDFVector = (skills, idf) => {
  */
 const findTopMatches = (currentUser, candidates, topN = 10) => {
   const filtered = candidates.filter(
-    (c) => c._id.toString() !== currentUser._id.toString()
+    (c) => c.id !== currentUser.id
   );
 
   // Compute IDF across the candidate pool
@@ -115,6 +115,7 @@ const findTopMatches = (currentUser, candidates, topN = 10) => {
       user: candidate,
       score,
       matchPercent: Math.round(score * 100),
+      isMeaningfulMatch: Math.round(score * 100) >= 80,
       commonSkills,
     };
   });

@@ -1,6 +1,7 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
-import { Users, Briefcase, Network, UserCircle, LogOut, Zap, Bell } from 'lucide-react';
+import { Users, Briefcase, Network, UserCircle, LogOut, Zap, Bell, Sun, Moon } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import Logo from './Logo';
 import './Navbar.css';
 
@@ -20,6 +21,17 @@ export default function Navbar() {
   const handleLogout = () => {
     logout();
     navigate('/');
+  };
+
+  const [theme, setTheme] = useState(localStorage.getItem('theme') || 'dark');
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme(theme === 'dark' ? 'light' : 'dark');
   };
 
   const initials = user?.name
@@ -54,6 +66,9 @@ export default function Navbar() {
               <div className="nav-avatar-placeholder">{initials}</div>
             )}
           </Link>
+          <button className="btn btn-ghost btn-sm" onClick={toggleTheme} title="Toggle Theme">
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
           <button className="btn btn-ghost btn-sm" onClick={handleLogout} title="Logout">
             <LogOut size={15} />
           </button>

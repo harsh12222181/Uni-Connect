@@ -15,6 +15,7 @@ export default function ReferralsPage() {
   const [form, setForm] = useState({
     company: '', role: '', description: '', applyLink: '',
     deadline: '', location: 'Remote', type: 'full-time', skills: [],
+    visibility_tier: 'public', expiry_date: ''
   });
   const [skillInput, setSkillInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -50,7 +51,7 @@ export default function ReferralsPage() {
       await api.post('/referrals', form);
       toast.success('Referral posted!');
       setShowForm(false);
-      setForm({ company: '', role: '', description: '', applyLink: '', deadline: '', location: 'Remote', type: 'full-time', skills: [] });
+      setForm({ company: '', role: '', description: '', applyLink: '', deadline: '', location: 'Remote', type: 'full-time', skills: [], visibility_tier: 'public', expiry_date: '' });
       fetchReferrals();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Post failed');
@@ -103,6 +104,18 @@ export default function ReferralsPage() {
                 <select className="form-select" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} id="ref-type">
                   {JOB_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
                 </select>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Visibility</label>
+                <select className="form-select" value={form.visibility_tier} onChange={(e) => setForm({ ...form, visibility_tier: e.target.value })} id="ref-visibility">
+                  <option value="public">Public (Everyone)</option>
+                  <option value="circle">My Circle (All Connections)</option>
+                  <option value="close_circle">Close Circle Only</option>
+                </select>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Auto-Archive Date</label>
+                <input type="date" className="form-input" value={form.expiry_date} onChange={(e) => setForm({ ...form, expiry_date: e.target.value })} id="ref-expiry" />
               </div>
               <div className="form-group">
                 <label className="form-label">Location</label>
@@ -178,51 +191,50 @@ export default function ReferralsPage() {
             <p>Be the first to post one for your network!</p>
           </div>
         ) : (
-          <div className="referrals-grid">
+          <div className="stories-container">
             {referrals.map((r) => (
-              <div key={r._id} className="referral-card glass-card" id={`referral-${r._id}`}>
-                <div className="ref-card-header">
-                  <div>
-                    <h3 className="ref-card-company">{r.company}</h3>
-                    <p className="ref-card-role">{r.role}</p>
-                  </div>
-                  <span className={`badge ${typeBadge[r.type] || 'badge-purple'}`}>{r.type}</span>
-                </div>
-
-                <p className="ref-card-desc">{r.description.slice(0, 120)}{r.description.length > 120 ? '...' : ''}</p>
-
-                <div className="ref-card-meta">
-                  <span className="ref-meta-item"><MapPin size={12} />{r.location}</span>
-                  {r.deadline && (
-                    <span className="ref-meta-item">
-                      <Calendar size={12} />
-                      {new Date(r.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                    </span>
-                  )}
-                </div>
-
-                {r.skills?.length > 0 && (
-                  <div className="skills-chips" style={{ marginTop: 12 }}>
-                    {r.skills.slice(0, 4).map((s) => <span key={s} className="skill-chip">{s}</span>)}
-                    {r.skills.length > 4 && <span className="skill-chip">+{r.skills.length - 4}</span>}
-                  </div>
-                )}
-
-                <div className="ref-card-footer">
-                  <div className="ref-posted-by">
-                    <div className="avatar-placeholder" style={{ width: 24, height: 24, fontSize: 10 }}>
-                      {r.postedBy?.name?.[0]?.toUpperCase() || 'U'}
+              <div key={r._id} className="story-card" id={`referral-${r._id}`}>
+                <div className="story-bg-gradient"></div>
+                <div className="story-content">
+                  <div className="story-header">
+                    <div className="story-poster">
+                      <div className="story-avatar">
+                        {r.postedBy?.avatar ? (
+                          <img src={`http://localhost:5000${r.postedBy.avatar}`} alt="Avatar" />
+                        ) : (
+                          r.postedBy?.name?.[0]?.toUpperCase() || 'U'
+                        )}
+                      </div>
+                      <div className="story-poster-info">
+                        <span className="story-poster-name">{r.postedBy?.name || 'Unknown'}</span>
+                        <span className="story-time">
+                          {new Date(r.created_at || r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        </span>
+                      </div>
                     </div>
-                    <span>{r.postedBy?.name || 'Unknown'}</span>
+                    <span className={`story-badge ${typeBadge[r.type] || 'badge-blue'}`}>{r.type}</span>
                   </div>
-                  <div className="ref-actions">
-                    {r.applyLink && (
-                      <a href={r.applyLink} target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm" id={`ref-apply-link-${r._id}`}>
-                        <ExternalLink size={12} /> Apply
-                      </a>
+
+                  <div className="story-body">
+                    <h2 className="story-company">{r.company}</h2>
+                    <h3 className="story-role">{r.role}</h3>
+                    <p className="story-desc">{r.description.length > 150 ? r.description.slice(0, 150) + '...' : r.description}</p>
+                    
+                    {r.skills?.length > 0 && (
+                      <div className="story-skills">
+                        {r.skills.slice(0, 3).map((s) => <span key={s} className="story-skill-chip">{s}</span>)}
+                      </div>
                     )}
-                    <button className="btn btn-primary btn-sm" onClick={() => handleApply(r._id)} id={`ref-connect-${r._id}`}>
-                      Request Referral
+                  </div>
+
+                  <div className="story-footer">
+                    {r.apply_link || r.applyLink ? (
+                      <a href={r.apply_link || r.applyLink} target="_blank" rel="noopener noreferrer" className="btn btn-secondary story-btn" style={{flex: 1, textAlign: 'center'}} id={`ref-apply-link-${r._id}`}>
+                        <ExternalLink size={16} style={{marginRight: 6}} /> Apply
+                      </a>
+                    ) : null}
+                    <button className="btn btn-primary story-btn" style={{flex: 1}} onClick={() => handleApply(r._id)} id={`ref-connect-${r._id}`}>
+                      Request
                     </button>
                   </div>
                 </div>

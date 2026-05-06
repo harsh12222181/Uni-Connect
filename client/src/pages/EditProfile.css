@@ -52,7 +52,7 @@
 
 .cv-dropzone:hover, .cv-dropzone.active {
   border-color: var(--accent-primary);
-  background: rgba(124, 58, 237, 0.06);
+  background: rgba(29, 78, 216, 0.06);
 }
 
 .cv-dropzone.has-file {
@@ -98,7 +98,7 @@
   height: 80px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid rgba(124, 58, 237, 0.4);
+  border: 3px solid rgba(29, 78, 216, 0.4);
 }
 
 .avatar-preview-placeholder {

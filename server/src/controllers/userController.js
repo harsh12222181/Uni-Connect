@@ -1,6 +1,7 @@
 const { supabase } = require('../lib/supabase');
 const { processCV } = require('../utils/nlpProcessor');
 const { findTopMatches } = require('../utils/matcher');
+const { generateAura } = require('../utils/geminiProcessor');
 const path = require('path');
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -51,6 +52,14 @@ const updateProfile = async (req, res) => {
     const merged = { ...req.user, ...updates };
     if (merged.bio && merged.branch && merged.skills?.length > 0) {
       updates.is_profile_complete = true;
+    }
+
+    // Generate Aura dynamically if role, bio, or branch changes
+    if (updates.role || updates.bio || updates.branch || updates.skills) {
+      const newAura = await generateAura(merged);
+      if (newAura) {
+        updates.aura = newAura;
+      }
     }
 
     matchCache.delete(req.user.id);

@@ -13,6 +13,7 @@ const SKILL_CATEGORIES = {
     'ruby', 'php', 'swift', 'kotlin', 'dart', 'scala', 'r', 'matlab', 'sql',
     'bash', 'lua', 'perl', 'haskell', 'elixir', 'julia', 'objective-c', 'groovy',
     'assembly', 'solidity', 'verilog', 'vhdl', 'cobol', 'fortran', 'html', 'css',
+    'xml', 'json', 'yaml', 'graphql', 'grpc', 'webassembly', 'wasm',
   ],
   frontend: [
     'react', 'vue', 'angular', 'svelte', 'nextjs', 'nuxt', 'gatsby', 'remix',

@@ -6,7 +6,7 @@ import { Users, Zap } from 'lucide-react';
 import './MatchesPage.css';
 
 const roleBadge = {
-  student: { class: 'badge-purple', label: 'Student' },
+  student: { class: 'badge-blue', label: 'Student' },
   alumni: { class: 'badge-cyan', label: 'Alumni' },
   mentor: { class: 'badge-emerald', label: 'Mentor' },
 };
@@ -75,10 +75,13 @@ export default function MatchesPage() {
           </div>
         ) : (
           <div className="matches-grid">
-            {matches.map(({ user, matchPercent, commonSkills }) => {
+            {matches.map(({ user, matchPercent, isMeaningfulMatch, commonSkills }) => {
               const initials = user.name?.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
               return (
-                <div key={user._id} className="match-card glass-card" id={`match-${user._id}`}>
+                <div key={user._id} className={`match-card glass-card ${isMeaningfulMatch ? 'meaningful-match-glow' : ''}`} id={`match-${user._id}`}>
+                  {isMeaningfulMatch && (
+                    <div className="meaningful-badge">🔥 Meaningful Match</div>
+                  )}
                   {/* Match % ring */}
                   <div className="match-percent-badge">
                     <span className="match-pct-num">{matchPercent}%</span>
@@ -95,7 +98,7 @@ export default function MatchesPage() {
                     </Link>
                     <Link to={`/profile/${user._id}`} className="match-name">{user.name}</Link>
                     <div className="match-meta">
-                      <span className={`badge ${roleBadge[user.role]?.class || 'badge-purple'}`}>{roleBadge[user.role]?.label}</span>
+                      <span className={`badge ${roleBadge[user.role]?.class || 'badge-blue'}`}>{roleBadge[user.role]?.label}</span>
                       {user.branch && <span className="match-branch">{user.branch}</span>}
                     </div>
                   </div>

@@ -213,7 +213,7 @@ export default function EditProfile() {
                 <input {...getInputProps()} id="cv-file-input" />
                 {cvFile ? (
                   <div className="cv-file-selected">
-                    <FileText size={28} color="#a78bfa" />
+                    <FileText size={28} color="#60a5fa" />
                     <span className="cv-filename">{cvFile.name}</span>
                     <span className="cv-size">{(cvFile.size / 1024).toFixed(0)} KB</span>
                   </div>

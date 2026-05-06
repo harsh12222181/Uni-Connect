@@ -1,54 +1,58 @@
-const Connection = require('../models/Connection');
-const User = require('../models/User');
-const mongoose = require('mongoose');
+const { supabase } = require('../lib/supabase');
+
+// ─── Utility: Emit via Socket ──────────────────────────────────────────────────
+const emitEvent = (req, receiverId, eventName, payload) => {
+  const io = req.app.get('io');
+  if (io) io.to(receiverId).emit(eventName, payload);
+};
 
 // POST /api/connections/request
 const sendRequest = async (req, res) => {
   try {
     const { receiverId, message } = req.body;
+    const senderId = req.user.id;
 
-    // Guard: can't connect with yourself
-    if (!receiverId || receiverId === req.user._id.toString()) {
+    if (!receiverId || receiverId === senderId) {
       return res.status(400).json({ message: "Can't connect with yourself" });
     }
 
-    // Guard: receiverId must be a valid ObjectId
-    if (!mongoose.Types.ObjectId.isValid(receiverId)) {
-      return res.status(400).json({ message: 'Invalid user ID' });
-    }
-
-    const receiver = await User.findById(receiverId);
+    // Check if user exists
+    const { data: receiver } = await supabase.from('users').select('id').eq('id', receiverId).single();
     if (!receiver) return res.status(404).json({ message: 'User not found' });
 
-    // Check BOTH directions: sender→receiver AND receiver→sender
-    const existing = await Connection.findOne({
-      $or: [
-        { sender: req.user._id, receiver: receiverId },
-        { sender: receiverId, receiver: req.user._id },
-      ],
-    });
+    // Check existing
+    const { data: existing } = await supabase
+      .from('connections')
+      .select('*')
+      .or(`and(user_id.eq.${senderId},connected_user_id.eq.${receiverId}),and(user_id.eq.${receiverId},connected_user_id.eq.${senderId})`);
 
-    if (existing) {
+    if (existing && existing.length > 0) {
+      const conn = existing[0];
       return res.status(409).json({
-        message:
-          existing.status === 'pending'
-            ? 'A connection request is already pending between you two'
-            : 'You are already connected',
-        status: existing.status,
+        message: conn.status === 'pending'
+          ? 'A connection request is already pending between you two'
+          : 'You are already connected',
+        status: conn.status,
       });
     }
 
-    const connection = await Connection.create({
-      sender:  req.user._id,
-      receiver: receiverId,
-      message: message ? String(message).slice(0, 500) : '',
-    });
+    const { data: connection, error } = await supabase
+      .from('connections')
+      .insert({
+        user_id: senderId,
+        connected_user_id: receiverId,
+        message: message ? String(message).slice(0, 500) : '',
+        status: 'pending',
+        circle_type: 'circle'
+      })
+      .select()
+      .single();
 
-    // Emit real-time notification to receiver
-    const io = req.app.get('io');
-    io.to(receiverId).emit('connection-request', {
+    if (error) throw error;
+
+    emitEvent(req, receiverId, 'connection-request', {
       from: req.user.name,
-      connectionId: connection._id,
+      connectionId: connection.id,
     });
 
     res.status(201).json({ message: 'Connection request sent', connection });
@@ -60,15 +64,17 @@ const sendRequest = async (req, res) => {
 // PUT /api/connections/:id/accept
 const acceptRequest = async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid connection ID' });
-    }
+    const { id } = req.params;
+    
+    const { data: connection, error: getErr } = await supabase
+      .from('connections')
+      .select('*')
+      .eq('id', id)
+      .single();
 
-    const connection = await Connection.findById(req.params.id);
-    if (!connection) return res.status(404).json({ message: 'Not found' });
+    if (getErr || !connection) return res.status(404).json({ message: 'Not found' });
 
-    // Only the RECEIVER can accept
-    if (connection.receiver.toString() !== req.user._id.toString()) {
+    if (connection.connected_user_id !== req.user.id) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
@@ -76,16 +82,18 @@ const acceptRequest = async (req, res) => {
       return res.status(400).json({ message: `Connection is already ${connection.status}` });
     }
 
-    connection.status = 'accepted';
-    await connection.save();
+    const { data: updated, error: updateErr } = await supabase
+      .from('connections')
+      .update({ status: 'accepted' })
+      .eq('id', id)
+      .select()
+      .single();
 
-    // Add each other to connections list (idempotent with $addToSet)
-    await Promise.all([
-      User.findByIdAndUpdate(connection.sender,   { $addToSet: { connections: connection.receiver } }),
-      User.findByIdAndUpdate(connection.receiver, { $addToSet: { connections: connection.sender   } }),
-    ]);
+    if (updateErr) throw updateErr;
 
-    res.json({ message: 'Connection accepted', connection });
+    // We no longer need to manually append to User connections array because we can just query the connections table.
+
+    res.json({ message: 'Connection accepted', connection: updated });
   } catch (err) {
     res.status(500).json({ message: 'Accept failed' });
   }
@@ -94,63 +102,119 @@ const acceptRequest = async (req, res) => {
 // PUT /api/connections/:id/reject
 const rejectRequest = async (req, res) => {
   try {
-    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid connection ID' });
-    }
+    const { id } = req.params;
 
-    const connection = await Connection.findById(req.params.id);
-    if (!connection) return res.status(404).json({ message: 'Not found' });
+    const { data: connection, error: getErr } = await supabase
+      .from('connections')
+      .select('*')
+      .eq('id', id)
+      .single();
 
-    // Only the RECEIVER can reject
-    if (connection.receiver.toString() !== req.user._id.toString()) {
+    if (getErr || !connection) return res.status(404).json({ message: 'Not found' });
+
+    if (connection.connected_user_id !== req.user.id) {
       return res.status(403).json({ message: 'Not authorized' });
     }
 
-    connection.status = 'rejected';
-    await connection.save();
+    const { error: updateErr } = await supabase
+      .from('connections')
+      .update({ status: 'rejected' })
+      .eq('id', id);
+
+    if (updateErr) throw updateErr;
+
     res.json({ message: 'Connection rejected' });
   } catch (err) {
     res.status(500).json({ message: 'Reject failed' });
   }
 };
 
-// GET /api/connections — my accepted connections (paginated)
+// PUT /api/connections/:id/circle
+const updateCircle = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { circleType } = req.body;
+
+    if (!['circle', 'close_circle'].includes(circleType)) {
+      return res.status(400).json({ message: 'Invalid circle type' });
+    }
+
+    const { data: connection, error: getErr } = await supabase
+      .from('connections')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (getErr || !connection) return res.status(404).json({ message: 'Not found' });
+
+    if (connection.user_id !== req.user.id && connection.connected_user_id !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    const { data: updated, error: updateErr } = await supabase
+      .from('connections')
+      .update({ circle_type: circleType })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (updateErr) throw updateErr;
+
+    res.json({ message: 'Circle type updated', connection: updated });
+  } catch (err) {
+    res.status(500).json({ message: 'Update failed' });
+  }
+};
+
+// GET /api/connections
 const getMyConnections = async (req, res) => {
   try {
     const page  = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(parseInt(req.query.limit) || 20, 50);
-    const skip  = (page - 1) * limit;
+    const from  = (page - 1) * limit;
+    const to    = from + limit - 1;
 
-    const [connections, total] = await Promise.all([
-      Connection.find({
-        $or: [{ sender: req.user._id }, { receiver: req.user._id }],
-        status: 'accepted',
-      })
-        .populate('sender',   'name avatar role branch skills')
-        .populate('receiver', 'name avatar role branch skills')
-        .skip(skip)
-        .limit(limit),
-      Connection.countDocuments({
-        $or: [{ sender: req.user._id }, { receiver: req.user._id }],
-        status: 'accepted',
-      }),
-    ]);
+    const { data: connections, count, error } = await supabase
+      .from('connections')
+      .select('*, sender:user_id(id, name, avatar, role, branch, skills), receiver:connected_user_id(id, name, avatar, role, branch, skills)', { count: 'exact' })
+      .or(`user_id.eq.${req.user.id},connected_user_id.eq.${req.user.id}`)
+      .eq('status', 'accepted')
+      .range(from, to);
 
-    res.json({ connections, total, page, pages: Math.ceil(total / limit) });
+    if (error) throw error;
+
+    // Format output to match old Mongoose populate
+    const formatted = connections.map(c => ({
+      _id: c.id, // For frontend compatibility
+      ...c,
+      sender: c.sender ? { ...c.sender, _id: c.sender.id } : null,
+      receiver: c.receiver ? { ...c.receiver, _id: c.receiver.id } : null
+    }));
+
+    res.json({ connections: formatted, total: count, page, pages: Math.ceil(count / limit) });
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch connections' });
   }
 };
 
-// GET /api/connections/pending — incoming requests to me
+// GET /api/connections/pending
 const getPendingRequests = async (req, res) => {
   try {
-    const pending = await Connection.find({
-      receiver: req.user._id,
-      status:   'pending',
-    }).populate('sender', 'name avatar role branch year skills');
+    const { data: pending, error } = await supabase
+      .from('connections')
+      .select('*, sender:user_id(id, name, avatar, role, branch, year, skills)')
+      .eq('connected_user_id', req.user.id)
+      .eq('status', 'pending');
 
-    res.json({ pending });
+    if (error) throw error;
+
+    const formatted = pending.map(p => ({
+      _id: p.id,
+      ...p,
+      sender: p.sender ? { ...p.sender, _id: p.sender.id } : null
+    }));
+
+    res.json({ pending: formatted });
   } catch (err) {
     res.status(500).json({ message: 'Server error' });
   }
@@ -160,6 +224,7 @@ module.exports = {
   sendRequest,
   acceptRequest,
   rejectRequest,
+  updateCircle,
   getMyConnections,
   getPendingRequests,
 };

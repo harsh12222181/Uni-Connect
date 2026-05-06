@@ -29,7 +29,7 @@
 
 .platform-input-group:focus-within {
   border-color: var(--accent-primary);
-  background: rgba(124, 58, 237, 0.05);
+  background: rgba(29, 78, 216, 0.05);
 }
 
 .platform-icon-wrap {

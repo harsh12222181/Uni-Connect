@@ -68,6 +68,11 @@ io.on('connection', (socket) => {
 app.set('io', io);
 
 // ─── Start ──────────────────────────────────────────────────────────
-server.listen(process.env.PORT || 5000, () => {
-  console.log(`[SERVER] Running on port ${process.env.PORT || 5000}`);
-});
+if (process.env.NODE_ENV !== 'production') {
+  server.listen(process.env.PORT || 5000, () => {
+    console.log(`[SERVER] Running on port ${process.env.PORT || 5000}`);
+  });
+}
+
+// Export for serverless environments (e.g. Vercel)
+module.exports = app;

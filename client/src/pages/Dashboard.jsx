@@ -45,7 +45,7 @@ export default function Dashboard() {
   ];
 
   const roleBadge = {
-    student: { class: 'badge-purple', label: 'Student' },
+    student: { class: 'badge-blue', label: 'Student' },
     alumni: { class: 'badge-cyan', label: 'Alumni' },
     mentor: { class: 'badge-emerald', label: 'Mentor' },
   };
@@ -63,7 +63,12 @@ export default function Dashboard() {
             )}
             <div>
               <div className="dash-welcome">Good morning ✦</div>
-              <h1 className="dash-name">{user?.name || 'User'}</h1>
+              <h1 className="dash-name">
+                {user?.name || 'User'}
+                {user?.aura && (
+                  <span className="aura-badge">✨ {user.aura}</span>
+                )}
+              </h1>
               <div className="dash-meta">
                 {user?.role && <span className={`badge ${roleBadge[user.role]?.class}`}>{roleBadge[user.role]?.label}</span>}
                 {user?.branch && <span className="dash-branch">{user.branch}</span>}

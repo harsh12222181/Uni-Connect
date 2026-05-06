@@ -42,7 +42,7 @@
 
 .logo-icon {
   font-size: 20px;
-  background: linear-gradient(135deg, #a78bfa, #38bdf8);
+  background: linear-gradient(135deg, #60a5fa, #38bdf8);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -92,8 +92,8 @@
 
 .nav-link.active {
   color: #fff;
-  background: rgba(139, 92, 246, 0.2);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 12px rgba(139, 92, 246, 0.2);
+  background: rgba(37, 99, 235, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 12px rgba(37, 99, 235, 0.2);
 }
 
 .navbar-right {
@@ -110,7 +110,7 @@
 
 .nav-avatar-btn:hover { 
   transform: scale(1.05);
-  box-shadow: 0 0 16px rgba(139, 92, 246, 0.4);
+  box-shadow: 0 0 16px rgba(37, 99, 235, 0.4);
   border-radius: 50%;
 }
 
@@ -119,14 +119,14 @@
   height: 36px;
   border-radius: 50%;
   object-fit: cover;
-  border: 2px solid rgba(139, 92, 246, 0.5);
+  border: 2px solid rgba(37, 99, 235, 0.5);
 }
 
 .nav-avatar-placeholder {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #8b5cf6, #38bdf8);
+  background: linear-gradient(135deg, #2563eb, #38bdf8);
   display: flex;
   align-items: center;
   justify-content: center;

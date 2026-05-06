@@ -50,16 +50,29 @@ export default function ConnectionsPage() {
     }
   };
 
+  const handleCircleToggle = async (connectionId, currentType) => {
+    const newType = currentType === 'close_circle' ? 'circle' : 'close_circle';
+    try {
+      await api.put(`/connections/${connectionId}/circle`, { circleType: newType });
+      toast.success(`Moved to ${newType === 'close_circle' ? 'Close Circle' : 'Circle'}`);
+      setConnections(connections.map(c => 
+        c._id === connectionId ? { ...c, circle_type: newType } : c
+      ));
+    } catch {
+      toast.error('Failed to update circle');
+    }
+  };
+
   const roleBadge = {
-    student: { class: 'badge-purple', label: 'Student' },
+    student: { class: 'badge-blue', label: 'Student' },
     alumni: { class: 'badge-cyan', label: 'Alumni' },
     mentor: { class: 'badge-emerald', label: 'Mentor' },
   };
 
-  const UserCard = ({ user, extra }) => {
+  const UserCard = ({ user, connection, extra }) => {
     const initials = user?.name?.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2) || 'U';
     return (
-      <div className="conn-user-card glass-card">
+      <div className="conn-user-card glass-card" style={connection?.circle_type === 'close_circle' ? { borderColor: 'rgba(56, 189, 248, 0.5)', boxShadow: '0 0 15px rgba(56, 189, 248, 0.15)' } : {}}>
         <Link to={`/profile/${user._id}`} className="conn-avatar-link">
           {user.avatar ? (
             <img src={`http://localhost:5000${user.avatar}`} alt={user.name} className="conn-avatar" />
@@ -70,7 +83,7 @@ export default function ConnectionsPage() {
         <div className="conn-user-info">
           <Link to={`/profile/${user._id}`} className="conn-name">{user.name}</Link>
           <div className="conn-meta">
-            <span className={`badge ${roleBadge[user.role]?.class || 'badge-purple'}`}>{roleBadge[user.role]?.label}</span>
+            <span className={`badge ${roleBadge[user.role]?.class || 'badge-blue'}`}>{roleBadge[user.role]?.label}</span>
             {user.branch && <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{user.branch}</span>}
           </div>
           {user.skills?.length > 0 && (
@@ -79,7 +92,18 @@ export default function ConnectionsPage() {
             </div>
           )}
         </div>
-        {extra}
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+          {extra}
+          {connection && (
+            <button 
+              className={`btn btn-sm ${connection.circle_type === 'close_circle' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={() => handleCircleToggle(connection._id, connection.circle_type)}
+              style={{ fontSize: 11, padding: '4px 8px' }}
+            >
+              {connection.circle_type === 'close_circle' ? '★ Close Circle' : '☆ Circle'}
+            </button>
+          )}
+        </div>
       </div>
     );
   };
@@ -129,7 +153,7 @@ export default function ConnectionsPage() {
                 const myId = currentUser?._id;
                 const other = c.sender?._id === myId ? c.receiver : c.sender;
                 if (!other) return null;
-                return <UserCard key={c._id} user={other} />;
+                return <UserCard key={c._id} user={other} connection={c} />;
               })}
             </div>
           )

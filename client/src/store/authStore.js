@@ -49,7 +49,7 @@ export const useAuthStore = create(
 
       register: async (formData) => {
         set({ loading: true });
-        const { data, error } = await supabase.auth.signUp({
+        const { error } = await supabase.auth.signUp({
           email: formData.email,
           password: formData.password,
           options: {
@@ -59,25 +59,16 @@ export const useAuthStore = create(
             }
           }
         });
-        
+
+        set({ loading: false });
+
         if (error) {
-          set({ loading: false });
           return { success: false, message: error.message };
         }
 
-        set({ token: data.session?.access_token || null });
-        
-        // Wait for the trigger to create the public.users record
-        try {
-          // Add a small delay for trigger
-          await new Promise(r => setTimeout(r, 1000));
-          const res = await api.get('/auth/me');
-          set({ user: res.data, loading: false });
-          return { success: true };
-        } catch (err) {
-          set({ loading: false });
-          return { success: false, message: 'Registration succeeded but failed to fetch profile' };
-        }
+        // Do NOT set user/token here — email not verified yet.
+        // The OTP step handles verification, then user goes to /login.
+        return { success: true };
       },
 
       logout: async () => {

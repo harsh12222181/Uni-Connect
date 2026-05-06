@@ -1,3 +1,25 @@
+.aura-badge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 12px;
+  padding: 4px 12px;
+  font-size: 14px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #fff;
+  background: linear-gradient(135deg, #a855f7, #ec4899, #f43f5e);
+  border-radius: 20px;
+  box-shadow: 0 0 15px rgba(236, 72, 153, 0.4);
+  vertical-align: middle;
+  animation: aura-glow 3s infinite alternate;
+}
+
+@keyframes aura-glow {
+  0% { box-shadow: 0 0 15px rgba(236, 72, 153, 0.4); }
+  100% { box-shadow: 0 0 25px rgba(236, 72, 153, 0.8), 0 0 10px rgba(168, 85, 247, 0.6); }
+}
+
 .profile-layout {
   max-width: 600px;
   margin: 32px auto;
@@ -21,7 +43,7 @@
   height: 96px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid rgba(124, 58, 237, 0.4);
+  border: 3px solid rgba(29, 78, 216, 0.4);
   margin-bottom: 8px;
 }
 

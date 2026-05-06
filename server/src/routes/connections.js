@@ -5,6 +5,7 @@ const {
   sendRequest,
   acceptRequest,
   rejectRequest,
+  updateCircle,
   getMyConnections,
   getPendingRequests,
 } = require('../controllers/connectionController');
@@ -14,5 +15,6 @@ router.get('/pending', authMiddleware, getPendingRequests);
 router.post('/request', authMiddleware, sendRequest);
 router.put('/:id/accept', authMiddleware, acceptRequest);
 router.put('/:id/reject', authMiddleware, rejectRequest);
+router.put('/:id/circle', authMiddleware, updateCircle);
 
 module.exports = router;

@@ -16,7 +16,6 @@ export default function LoginPage() {
     e.preventDefault();
     const trimEmail = form.email.trim().toLowerCase();
     if (!trimEmail || !form.password) return toast.error('Fill in all fields');
-    if (!trimEmail.endsWith('@lpu.in')) return toast.error('Only @lpu.in emails are allowed');
     if (form.password.length < 6) return toast.error('Password must be at least 6 characters');
 
     const result = await login(trimEmail, form.password);
@@ -46,7 +45,7 @@ export default function LoginPage() {
               <input
                 type="email"
                 className="form-input input-with-icon"
-                placeholder="yourname@lpu.in"
+                placeholder="yourname@example.com"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 id="login-email"
@@ -80,6 +79,21 @@ export default function LoginPage() {
         <p className="auth-switch">
           Don't have an account? <Link to="/register">Create one</Link>
         </p>
+
+        <div style={{ textAlign: 'center', marginTop: 15 }}>
+          <button 
+            type="button" 
+            onClick={async () => {
+              const { useAuthStore } = await import('../store/authStore');
+              await useAuthStore.getState().guestLogin();
+              navigate('/dashboard');
+            }}
+            className="btn btn-secondary"
+            style={{ width: '100%', maxWidth: '300px', margin: '0 auto', display: 'flex', justifyContent: 'center' }}
+          >
+            Or Try it for free
+          </button>
+        </div>
       </div>
     </div>
   );

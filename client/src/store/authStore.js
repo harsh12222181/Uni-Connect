@@ -71,6 +71,28 @@ export const useAuthStore = create(
         return { success: true };
       },
 
+      guestLogin: async () => {
+        set({ loading: true });
+        // Simulate network delay
+        await new Promise(resolve => setTimeout(resolve, 600));
+        
+        const guestUser = {
+          id: '00000000-0000-0000-0000-000000000000',
+          name: 'Guest Explorer',
+          email: 'guest@uniconnect.lpu',
+          role: 'student',
+          isGuest: true,
+          bio: 'I am exploring Uni Connect as a guest.',
+        };
+        
+        set({ 
+          token: 'guest-token-12345', 
+          user: guestUser, 
+          loading: false 
+        });
+        return { success: true };
+      },
+
       logout: async () => {
         await supabase.auth.signOut();
         set({ user: null, token: null });

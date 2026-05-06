@@ -42,7 +42,7 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name || !form.email || !form.password) return toast.error('Fill in all fields');
-    if (!/^[^\s@]+@lpu\.in$/.test(form.email.trim())) return toast.error('Only @lpu.in emails are allowed');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return toast.error('Enter a valid email address');
     if (!validatePassword(form.password)) {
       return toast.error('Password must be ≥8 chars with uppercase, number & special character');
     }
@@ -217,7 +217,7 @@ export default function RegisterPage() {
           <Logo size="medium" />
         </div>
         <h1 className="auth-title">Join the network</h1>
-        <p className="auth-sub">LPU email required · Register once · Always free</p>
+        <p className="auth-sub">Open for everyone · Register once · Always free</p>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="grid-2">
@@ -237,13 +237,13 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="form-label">LPU Email</label>
+              <label className="form-label">Email</label>
               <div className="input-icon-wrap">
                 <Mail size={16} className="input-icon" />
                 <input
                   type="email"
                   className="form-input input-with-icon"
-                  placeholder="12345678@lpu.in"
+                  placeholder="yourname@example.com"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   id="reg-email"
@@ -303,7 +303,7 @@ export default function RegisterPage() {
             <ShieldCheck size={16} color="#60a5fa" style={{ marginTop: 2, flexShrink: 0 }} />
             <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
               A <strong style={{ color: '#60a5fa' }}>6-digit verification code</strong> will be sent
-              to your LPU email to confirm your identity.
+              to your email to confirm your identity.
             </p>
           </div>
 
@@ -323,6 +323,21 @@ export default function RegisterPage() {
         <p className="auth-switch">
           Already have an account? <Link to="/login">Sign in</Link>
         </p>
+        
+        <div style={{ textAlign: 'center', marginTop: 15 }}>
+          <button 
+            type="button" 
+            onClick={async () => {
+              const { useAuthStore } = await import('../store/authStore');
+              await useAuthStore.getState().guestLogin();
+              navigate('/dashboard');
+            }}
+            className="btn btn-secondary"
+            style={{ width: '100%', maxWidth: '300px', margin: '0 auto', display: 'flex', justifyContent: 'center' }}
+          >
+            Or Try it for free
+          </button>
+        </div>
       </div>
     </div>
   );

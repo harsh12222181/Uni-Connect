@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../store/authStore';
 import Logo from '../components/Logo';
 import './LandingPage.css';
 
@@ -33,6 +34,14 @@ const stats = [
 ];
 
 export default function LandingPage() {
+  const { guestLogin } = useAuthStore();
+  const navigate = useNavigate();
+
+  const handleGuest = async () => {
+    await guestLogin();
+    navigate('/dashboard');
+  };
+
   return (
     <div className="landing">
       {/* Header */}
@@ -41,8 +50,9 @@ export default function LandingPage() {
           <Logo size="small" />
         </Link>
         <div className="landing-header-actions">
+          <button onClick={handleGuest} className="btn btn-secondary btn-sm" style={{ border: 'none', background: 'transparent' }}>Try for free</button>
           <Link to="/login" className="btn btn-secondary btn-sm">Log in</Link>
-          <Link to="/register" className="btn btn-primary btn-sm">Join Free</Link>
+          <Link to="/register" className="btn btn-primary btn-sm">Sign Up</Link>
         </div>
       </header>
 
@@ -63,11 +73,11 @@ export default function LandingPage() {
         </p>
         <div className="hero-cta">
           <Link to="/register" className="btn btn-primary btn-lg">
-            Get Started Free →
+            Get Started →
           </Link>
-          <Link to="/login" className="btn btn-secondary btn-lg">
-            Sign In
-          </Link>
+          <button onClick={handleGuest} className="btn btn-secondary btn-lg">
+            Try it for free
+          </button>
         </div>
 
         {/* Floating skill chips */}

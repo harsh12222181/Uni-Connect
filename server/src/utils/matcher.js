@@ -127,10 +127,10 @@ const findTopMatches = (currentUser, candidates, topN = 10) => {
     .filter((r) => r.score === 0)
     .sort((a, b) => {
       // prefer profile-complete users
-      if (b.user.isProfileComplete !== a.user.isProfileComplete) {
-        return b.user.isProfileComplete ? 1 : -1;
+      if (b.user.is_profile_complete !== a.user.is_profile_complete) {
+        return b.user.is_profile_complete ? 1 : -1;
       }
-      return new Date(b.user.createdAt) - new Date(a.user.createdAt);
+      return new Date(b.user.created_at) - new Date(a.user.created_at);
     });
 
   return [...withScore, ...withoutScore].slice(0, topN);

@@ -1,4 +1,5 @@
 const { supabase } = require('../lib/supabase');
+const { formatUserForFrontend } = require('../utils/userFormatter');
 
 // ─── Utility: escape regex ───────────────────────────────────────────────────
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -83,7 +84,7 @@ const getReferrals = async (req, res) => {
     const formatted = referrals.map(r => ({
       ...r,
       _id: r.id,
-      postedBy: r.postedBy ? { ...r.postedBy, _id: r.postedBy.id } : null
+      postedBy: r.postedBy ? formatUserForFrontend(r.postedBy) : null
     }));
 
     res.json({ referrals: formatted, total: count, page, pages: Math.ceil(count / limit) });
@@ -139,7 +140,7 @@ const createReferral = async (req, res) => {
 
     if (error) throw error;
 
-    const formatted = { ...referral, _id: referral.id, postedBy: referral.postedBy ? { ...referral.postedBy, _id: referral.postedBy.id } : null };
+    const formatted = { ...referral, _id: referral.id, postedBy: referral.postedBy ? formatUserForFrontend(referral.postedBy) : null };
 
     res.status(201).json({ message: 'Referral created', referral: formatted });
   } catch (err) {
@@ -158,7 +159,7 @@ const getReferralById = async (req, res) => {
 
     if (error || !referral) return res.status(404).json({ message: 'Referral not found' });
 
-    const formatted = { ...referral, _id: referral.id, postedBy: referral.postedBy ? { ...referral.postedBy, _id: referral.postedBy.id } : null };
+    const formatted = { ...referral, _id: referral.id, postedBy: referral.postedBy ? formatUserForFrontend(referral.postedBy) : null };
     res.json(formatted);
   } catch (err) {
     res.status(500).json({ message: 'Server error' });

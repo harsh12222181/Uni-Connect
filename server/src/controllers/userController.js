@@ -2,6 +2,7 @@ const { supabase } = require('../lib/supabase');
 const { processCV } = require('../utils/nlpProcessor');
 const { findTopMatches } = require('../utils/matcher');
 const { generateAura } = require('../utils/geminiProcessor');
+const { formatUserForFrontend } = require('../utils/userFormatter');
 const path = require('path');
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -25,7 +26,7 @@ const setCachedMatches = (userId, data) => {
 
 // GET /api/users/me
 const getMyProfile = async (req, res) => {
-  res.json(req.user);
+  res.json(formatUserForFrontend(req.user));
 };
 
 // PUT /api/users/me
@@ -72,7 +73,7 @@ const updateProfile = async (req, res) => {
       .single();
 
     if (error) throw error;
-    res.json({ message: 'Profile updated', user });
+    res.json({ message: 'Profile updated', user: formatUserForFrontend(user) });
   } catch (err) {
     res.status(500).json({ message: 'Update failed' });
   }
@@ -104,7 +105,7 @@ const uploadCV = async (req, res) => {
     if (error) throw error;
     matchCache.delete(req.user.id);
 
-    res.json({ message: 'CV uploaded and processed', skills: updatedSkills, user });
+    res.json({ message: 'CV uploaded and processed', skills: updatedSkills, user: formatUserForFrontend(user) });
   } catch (err) {
     res.status(500).json({ message: 'CV processing failed' });
   }
@@ -124,7 +125,7 @@ const uploadAvatar = async (req, res) => {
       .single();
 
     if (error) throw error;
-    res.json({ message: 'Avatar updated', avatar: avatarUrl, user });
+    res.json({ message: 'Avatar updated', avatar: avatarUrl, user: formatUserForFrontend(user) });
   } catch (err) {
     res.status(500).json({ message: 'Avatar upload failed' });
   }
@@ -153,9 +154,10 @@ const getMatches = async (req, res) => {
       matches = candidates
         .filter((c) => c.is_profile_complete)
         .slice(0, topN)
-        .map((c) => ({ user: c, score: 0, matchPercent: 0, commonSkills: [] }));
+        .map((c) => ({ user: formatUserForFrontend(c), score: 0, matchPercent: 0, commonSkills: [] }));
     } else {
-      matches = findTopMatches(req.user, candidates, topN);
+      const topMatches = findTopMatches(req.user, candidates, topN);
+      matches = topMatches.map(m => ({ ...m, user: formatUserForFrontend(m.user) }));
     }
 
     const result = { matches };
@@ -198,7 +200,7 @@ const getAllUsers = async (req, res) => {
     const { data: users, count, error } = await query.range(from, to);
     if (error) throw error;
 
-    res.json({ users, total: count, page, pages: Math.ceil(count / limit) });
+    res.json({ users: users.map(formatUserForFrontend), total: count, page, pages: Math.ceil(count / limit) });
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch users' });
   }
@@ -213,7 +215,7 @@ const getUserById = async (req, res) => {
       .eq('id', req.params.id)
       .single();
     if (error || !user) return res.status(404).json({ message: 'User not found' });
-    res.json(user);
+    res.json(formatUserForFrontend(user));
   } catch (err) {
     res.status(500).json({ message: 'Server error' });
   }

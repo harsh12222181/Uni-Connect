@@ -1,4 +1,5 @@
 const { supabase } = require('../lib/supabase');
+const { formatUserForFrontend } = require('../utils/userFormatter');
 
 // ─── Utility: Emit via Socket ──────────────────────────────────────────────────
 const emitEvent = (req, receiverId, eventName, payload) => {
@@ -187,8 +188,8 @@ const getMyConnections = async (req, res) => {
     const formatted = connections.map(c => ({
       _id: c.id, // For frontend compatibility
       ...c,
-      sender: c.sender ? { ...c.sender, _id: c.sender.id } : null,
-      receiver: c.receiver ? { ...c.receiver, _id: c.receiver.id } : null
+      sender: c.sender ? formatUserForFrontend(c.sender) : null,
+      receiver: c.receiver ? formatUserForFrontend(c.receiver) : null
     }));
 
     res.json({ connections: formatted, total: count, page, pages: Math.ceil(count / limit) });
@@ -211,7 +212,7 @@ const getPendingRequests = async (req, res) => {
     const formatted = pending.map(p => ({
       _id: p.id,
       ...p,
-      sender: p.sender ? { ...p.sender, _id: p.sender.id } : null
+      sender: p.sender ? formatUserForFrontend(p.sender) : null
     }));
 
     res.json({ pending: formatted });

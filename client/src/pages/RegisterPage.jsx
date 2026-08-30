@@ -42,7 +42,9 @@ export default function RegisterPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name || !form.email || !form.password) return toast.error('Fill in all fields');
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return toast.error('Enter a valid email address');
+    if (!/^[a-zA-Z0-9._%+-]+@lpu\.in$/i.test(form.email.trim())) {
+      return toast.error('Access restricted: Only official @lpu.in email addresses are allowed');
+    }
     if (!validatePassword(form.password)) {
       return toast.error('Password must be ≥8 chars with uppercase, number & special character');
     }
@@ -217,7 +219,7 @@ export default function RegisterPage() {
           <Logo size="medium" />
         </div>
         <h1 className="auth-title">Join the network</h1>
-        <p className="auth-sub">Open for everyone · Register once · Always free</p>
+        <p className="auth-sub">Exclusively for LPU community · Register once · Always free</p>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="grid-2">
@@ -237,13 +239,13 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Email</label>
+              <label className="form-label">LPU Email (@lpu.in)</label>
               <div className="input-icon-wrap">
                 <Mail size={16} className="input-icon" />
                 <input
                   type="email"
                   className="form-input input-with-icon"
-                  placeholder="yourname@example.com"
+                  placeholder="yourname@lpu.in"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   id="reg-email"
@@ -334,8 +336,9 @@ export default function RegisterPage() {
             }}
             className="btn btn-secondary"
             style={{ width: '100%', maxWidth: '300px', margin: '0 auto', display: 'flex', justifyContent: 'center' }}
+            id="try-without-login-reg-btn"
           >
-            Or Try it for free
+            Try without login
           </button>
         </div>
       </div>

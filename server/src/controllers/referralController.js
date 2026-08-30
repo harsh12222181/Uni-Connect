@@ -12,40 +12,39 @@ const getReferrals = async (req, res) => {
     const from  = (page - 1) * limit;
     const to    = from + limit - 1;
 
-    // 1. Get current user's connections to determine visibility
-    const { data: myConnections } = await supabase
-      .from('connections')
-      .select('user_id, connected_user_id, circle_type')
-      .eq('status', 'accepted')
-      .or(`user_id.eq.${req.user.id},connected_user_id.eq.${req.user.id}`);
-
+    const isGuest = req.user.isGuest;
     const circleIds = [];
     const closeCircleIds = [];
 
-    if (myConnections) {
-      myConnections.forEach(c => {
-        const otherId = c.user_id === req.user.id ? c.connected_user_id : c.user_id;
-        circleIds.push(otherId);
-        if (c.circle_type === 'close_circle') {
-          closeCircleIds.push(otherId);
-        }
-      });
+    // 1. Get current user's connections to determine visibility
+    if (!isGuest) {
+      const { data: myConnections } = await supabase
+        .from('connections')
+        .select('user_id, connected_user_id, circle_type')
+        .eq('status', 'accepted')
+        .or(`user_id.eq.${req.user.id},connected_user_id.eq.${req.user.id}`);
+
+      if (myConnections) {
+        myConnections.forEach(c => {
+          const otherId = c.user_id === req.user.id ? c.connected_user_id : c.user_id;
+          circleIds.push(otherId);
+          if (c.circle_type === 'close_circle') {
+            closeCircleIds.push(otherId);
+          }
+        });
+      }
     }
 
     // 2. Build the visibility OR clause
-    // A referral is visible if:
-    // - I posted it
-    // - OR it's public
-    // - OR (it's 'circle' AND posted_by is in my circleIds)
-    // - OR (it's 'close_circle' AND posted_by is in my closeCircleIds)
-    
-    let visibilityOr = `posted_by.eq.${req.user.id},visibility_tier.eq.public`;
-    
-    if (circleIds.length > 0) {
-      visibilityOr += `,and(visibility_tier.eq.circle,posted_by.in.(${circleIds.join(',')}))`;
-    }
-    if (closeCircleIds.length > 0) {
-      visibilityOr += `,and(visibility_tier.eq.close_circle,posted_by.in.(${closeCircleIds.join(',')}))`;
+    let visibilityOr = `visibility_tier.eq.public`;
+    if (!isGuest) {
+      visibilityOr = `posted_by.eq.${req.user.id},visibility_tier.eq.public`;
+      if (circleIds.length > 0) {
+        visibilityOr += `,and(visibility_tier.eq.circle,posted_by.in.(${circleIds.join(',')}))`;
+      }
+      if (closeCircleIds.length > 0) {
+        visibilityOr += `,and(visibility_tier.eq.close_circle,posted_by.in.(${closeCircleIds.join(',')}))`;
+      }
     }
 
     // 3. Start query

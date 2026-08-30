@@ -1,9 +1,25 @@
 const { supabase } = require('../lib/supabase');
+const {
+  getGuestUser,
+  createGuestConnection,
+  findGuestConnection,
+  findGuestConnectionBetween,
+  getGuestConnectionsForUser,
+  updateGuestConnection,
+  deleteGuestConnection,
+} = require('../utils/guestManager');
 
 // ─── Utility: Emit via Socket ──────────────────────────────────────────────────
 const emitEvent = (req, receiverId, eventName, payload) => {
   const io = req.app.get('io');
-  if (io) io.to(receiverId).emit(eventName, payload);
+  if (io && receiverId) {
+    // Emit to both user:id and id rooms
+    io.to(`user:${receiverId}`).to(receiverId).emit(eventName, {
+      ...payload,
+      targetUserId: receiverId,
+      receiverId: receiverId,
+    });
+  }
 };
 
 // POST /api/connections/request
@@ -16,11 +32,54 @@ const sendRequest = async (req, res) => {
       return res.status(400).json({ message: "Can't connect with yourself" });
     }
 
-    // Check if user exists
+    const isGuestSender = req.user.isGuest;
+    const guestReceiver = getGuestUser(receiverId);
+
+    // If either side is a guest, handle via in-memory guest manager
+    if (isGuestSender || guestReceiver) {
+      let receiverObj = guestReceiver;
+      if (!receiverObj) {
+        const { data: dbUser } = await supabase.from('users').select('*').eq('id', receiverId).single();
+        if (!dbUser) return res.status(404).json({ message: 'User not found' });
+        receiverObj = dbUser;
+      }
+
+      const existingGuestConn = findGuestConnectionBetween(senderId, receiverId);
+      if (existingGuestConn) {
+        return res.status(409).json({
+          message: existingGuestConn.status === 'pending'
+            ? 'A connection request is already pending between you two'
+            : 'You are already connected',
+          status: existingGuestConn.status,
+          connectionId: existingGuestConn.id,
+        });
+      }
+
+      const connection = createGuestConnection(senderId, receiverId, message ? String(message).slice(0, 500) : '', 'circle');
+
+      emitEvent(req, receiverId, 'connection-request', {
+        from: req.user.name,
+        connectionId: connection.id,
+        senderId: senderId,
+        receiverId: receiverId,
+        sender: {
+          id: senderId,
+          _id: senderId,
+          name: req.user.name,
+          avatar: req.user.avatar,
+          role: req.user.role,
+          branch: req.user.branch,
+        }
+      });
+
+      return res.status(201).json({ message: 'Connection request sent', connection });
+    }
+
+    // Check if user exists in DB
     const { data: receiver } = await supabase.from('users').select('id').eq('id', receiverId).single();
     if (!receiver) return res.status(404).json({ message: 'User not found' });
 
-    // Check existing
+    // Check existing in DB
     const { data: existing } = await supabase
       .from('connections')
       .select('*')
@@ -33,6 +92,7 @@ const sendRequest = async (req, res) => {
           ? 'A connection request is already pending between you two'
           : 'You are already connected',
         status: conn.status,
+        connectionId: conn.id,
       });
     }
 
@@ -53,6 +113,16 @@ const sendRequest = async (req, res) => {
     emitEvent(req, receiverId, 'connection-request', {
       from: req.user.name,
       connectionId: connection.id,
+      senderId: senderId,
+      receiverId: receiverId,
+      sender: {
+        id: senderId,
+        _id: senderId,
+        name: req.user.name,
+        avatar: req.user.avatar,
+        role: req.user.role,
+        branch: req.user.branch,
+      }
     });
 
     res.status(201).json({ message: 'Connection request sent', connection });
@@ -66,6 +136,33 @@ const acceptRequest = async (req, res) => {
   try {
     const { id } = req.params;
     
+    // Check in guest connections first
+    const guestConn = findGuestConnection(id);
+    if (guestConn) {
+      if (guestConn.connected_user_id !== req.user.id) {
+        return res.status(403).json({ message: 'Not authorized' });
+      }
+      if (guestConn.status !== 'pending') {
+        return res.status(400).json({ message: `Connection is already ${guestConn.status}` });
+      }
+      const updated = updateGuestConnection(id, { status: 'accepted' });
+
+      // Notify the sender that request was accepted
+      emitEvent(req, guestConn.user_id, 'connection-accepted', {
+        from: req.user.name,
+        connectionId: updated.id,
+        accepterId: req.user.id,
+      });
+      // Also notify the receiver (current user) so all tabs refresh
+      emitEvent(req, req.user.id, 'connection-accepted', {
+        from: req.user.name,
+        connectionId: updated.id,
+        accepterId: req.user.id,
+      });
+
+      return res.json({ message: 'Connection accepted', connection: updated });
+    }
+
     const { data: connection, error: getErr } = await supabase
       .from('connections')
       .select('*')
@@ -91,7 +188,18 @@ const acceptRequest = async (req, res) => {
 
     if (updateErr) throw updateErr;
 
-    // We no longer need to manually append to User connections array because we can just query the connections table.
+    // Notify sender
+    emitEvent(req, connection.user_id, 'connection-accepted', {
+      from: req.user.name,
+      connectionId: updated.id,
+      accepterId: req.user.id,
+    });
+    // Notify receiver
+    emitEvent(req, req.user.id, 'connection-accepted', {
+      from: req.user.name,
+      connectionId: updated.id,
+      accepterId: req.user.id,
+    });
 
     res.json({ message: 'Connection accepted', connection: updated });
   } catch (err) {
@@ -103,6 +211,15 @@ const acceptRequest = async (req, res) => {
 const rejectRequest = async (req, res) => {
   try {
     const { id } = req.params;
+
+    const guestConn = findGuestConnection(id);
+    if (guestConn) {
+      if (guestConn.connected_user_id !== req.user.id) {
+        return res.status(403).json({ message: 'Not authorized' });
+      }
+      updateGuestConnection(id, { status: 'rejected' });
+      return res.json({ message: 'Connection rejected' });
+    }
 
     const { data: connection, error: getErr } = await supabase
       .from('connections')
@@ -129,6 +246,52 @@ const rejectRequest = async (req, res) => {
   }
 };
 
+// DELETE /api/connections/:id/cancel  (cancel a request YOU sent)
+const cancelRequest = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const guestConn = findGuestConnection(id);
+    if (guestConn) {
+      if (guestConn.user_id !== req.user.id) {
+        return res.status(403).json({ message: 'Not authorized — you did not send this request' });
+      }
+      if (guestConn.status !== 'pending') {
+        return res.status(400).json({ message: 'Can only cancel pending requests' });
+      }
+      deleteGuestConnection(id);
+      return res.json({ message: 'Request cancelled' });
+    }
+
+    const { data: connection, error: getErr } = await supabase
+      .from('connections')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (getErr || !connection) return res.status(404).json({ message: 'Not found' });
+
+    if (connection.user_id !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized — you did not send this request' });
+    }
+
+    if (connection.status !== 'pending') {
+      return res.status(400).json({ message: 'Can only cancel pending requests' });
+    }
+
+    const { error: delErr } = await supabase
+      .from('connections')
+      .delete()
+      .eq('id', id);
+
+    if (delErr) throw delErr;
+
+    res.json({ message: 'Request cancelled' });
+  } catch (err) {
+    res.status(500).json({ message: 'Cancel failed' });
+  }
+};
+
 // PUT /api/connections/:id/circle
 const updateCircle = async (req, res) => {
   try {
@@ -137,6 +300,15 @@ const updateCircle = async (req, res) => {
 
     if (!['circle', 'close_circle'].includes(circleType)) {
       return res.status(400).json({ message: 'Invalid circle type' });
+    }
+
+    const guestConn = findGuestConnection(id);
+    if (guestConn) {
+      if (guestConn.user_id !== req.user.id && guestConn.connected_user_id !== req.user.id) {
+        return res.status(403).json({ message: 'Not authorized' });
+      }
+      const updated = updateGuestConnection(id, { circle_type: circleType });
+      return res.json({ message: 'Circle type updated', connection: updated });
     }
 
     const { data: connection, error: getErr } = await supabase
@@ -166,6 +338,14 @@ const updateCircle = async (req, res) => {
   }
 };
 
+const resolveUserSummary = async (userId) => {
+  const guest = getGuestUser(userId);
+  if (guest) return { ...guest, _id: guest.id };
+  const { data } = await supabase.from('users').select('id, name, avatar, role, branch, year, skills').eq('id', userId).single();
+  if (data) return { ...data, _id: data.id };
+  return null;
+};
+
 // GET /api/connections
 const getMyConnections = async (req, res) => {
   try {
@@ -174,47 +354,118 @@ const getMyConnections = async (req, res) => {
     const from  = (page - 1) * limit;
     const to    = from + limit - 1;
 
-    const { data: connections, count, error } = await supabase
-      .from('connections')
-      .select('*, sender:user_id(id, name, avatar, role, branch, skills), receiver:connected_user_id(id, name, avatar, role, branch, skills)', { count: 'exact' })
-      .or(`user_id.eq.${req.user.id},connected_user_id.eq.${req.user.id}`)
-      .eq('status', 'accepted')
-      .range(from, to);
+    let dbFormatted = [];
+    let count = 0;
 
-    if (error) throw error;
+    if (!req.user.isGuest) {
+      const { data: connections, count: dbCount, error } = await supabase
+        .from('connections')
+        .select('*, sender:user_id(id, name, avatar, role, branch, skills), receiver:connected_user_id(id, name, avatar, role, branch, skills)', { count: 'exact' })
+        .or(`user_id.eq.${req.user.id},connected_user_id.eq.${req.user.id}`)
+        .eq('status', 'accepted')
+        .range(from, to);
 
-    // Format output to match old Mongoose populate
-    const formatted = connections.map(c => ({
-      _id: c.id, // For frontend compatibility
-      ...c,
-      sender: c.sender ? { ...c.sender, _id: c.sender.id } : null,
-      receiver: c.receiver ? { ...c.receiver, _id: c.receiver.id } : null
+      if (error) throw error;
+      count = dbCount || 0;
+      dbFormatted = (connections || []).map(c => ({
+        _id: c.id,
+        ...c,
+        sender: c.sender ? { ...c.sender, _id: c.sender.id } : null,
+        receiver: c.receiver ? { ...c.receiver, _id: c.receiver.id } : null
+      }));
+    }
+
+    // Merge in-memory guest accepted connections
+    const guestConns = getGuestConnectionsForUser(req.user.id).filter(c => c.status === 'accepted');
+    const guestFormatted = await Promise.all(guestConns.map(async (c) => {
+      const sender = await resolveUserSummary(c.user_id);
+      const receiver = await resolveUserSummary(c.connected_user_id);
+      return {
+        _id: c.id,
+        ...c,
+        sender,
+        receiver,
+      };
     }));
 
-    res.json({ connections: formatted, total: count, page, pages: Math.ceil(count / limit) });
+    const allConns = [...guestFormatted, ...dbFormatted];
+    const total = count + guestConns.length;
+
+    res.json({ connections: allConns, total, page, pages: Math.ceil(total / limit) });
   } catch (err) {
     res.status(500).json({ message: 'Failed to fetch connections' });
   }
 };
 
-// GET /api/connections/pending
+// GET /api/connections/pending  (requests received by current user)
 const getPendingRequests = async (req, res) => {
   try {
-    const { data: pending, error } = await supabase
-      .from('connections')
-      .select('*, sender:user_id(id, name, avatar, role, branch, year, skills)')
-      .eq('connected_user_id', req.user.id)
-      .eq('status', 'pending');
+    let dbFormatted = [];
+    if (!req.user.isGuest) {
+      const { data: pending, error } = await supabase
+        .from('connections')
+        .select('*, sender:user_id(id, name, avatar, role, branch, year, skills)')
+        .eq('connected_user_id', req.user.id)
+        .eq('status', 'pending');
 
-    if (error) throw error;
+      if (error) throw error;
+      dbFormatted = (pending || []).map(p => ({
+        _id: p.id,
+        ...p,
+        sender: p.sender ? { ...p.sender, _id: p.sender.id } : null
+      }));
+    }
 
-    const formatted = pending.map(p => ({
-      _id: p.id,
-      ...p,
-      sender: p.sender ? { ...p.sender, _id: p.sender.id } : null
+    const guestPending = getGuestConnectionsForUser(req.user.id).filter(
+      c => c.connected_user_id === req.user.id && c.status === 'pending'
+    );
+    const guestFormatted = await Promise.all(guestPending.map(async (p) => {
+      const sender = await resolveUserSummary(p.user_id);
+      return {
+        _id: p.id,
+        ...p,
+        sender,
+      };
     }));
 
-    res.json({ pending: formatted });
+    res.json({ pending: [...guestFormatted, ...dbFormatted] });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// GET /api/connections/sent  (requests current user sent, still pending)
+const getSentRequests = async (req, res) => {
+  try {
+    let dbFormatted = [];
+    if (!req.user.isGuest) {
+      const { data: sent, error } = await supabase
+        .from('connections')
+        .select('*, receiver:connected_user_id(id, name, avatar, role, branch, year, skills)')
+        .eq('user_id', req.user.id)
+        .eq('status', 'pending');
+
+      if (error) throw error;
+      dbFormatted = (sent || []).map(s => ({
+        _id: s.id,
+        ...s,
+        receiver: s.receiver ? { ...s.receiver, _id: s.receiver.id } : null
+      }));
+    }
+
+    const guestSent = getGuestConnectionsForUser(req.user.id).filter(
+      c => c.user_id === req.user.id && c.status === 'pending'
+    );
+    const guestFormatted = await Promise.all(guestSent.map(async (s) => {
+      const receiver = await resolveUserSummary(s.connected_user_id);
+      return {
+        _id: s.id,
+        ...s,
+        receiver,
+      };
+    }));
+
+    res.json({ sent: [...guestFormatted, ...dbFormatted] });
   } catch (err) {
     res.status(500).json({ message: 'Server error' });
   }
@@ -224,7 +475,9 @@ module.exports = {
   sendRequest,
   acceptRequest,
   rejectRequest,
+  cancelRequest,
   updateCircle,
   getMyConnections,
   getPendingRequests,
+  getSentRequests,
 };

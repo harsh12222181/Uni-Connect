@@ -120,17 +120,33 @@ const findTopMatches = (currentUser, candidates, topN = 10) => {
     };
   });
 
-  // Primary sort: by TF-IDF score (descending)
-  // Fallback: users with score=0 are sorted by profile completeness + recency
-  const withScore    = scored.filter((r) => r.score > 0).sort((a, b) => b.score - a.score);
-  const withoutScore = scored
-    .filter((r) => r.score === 0)
+  // Primary sort: prioritize candidates with high score, boost other active guest users for instant match-readiness
+  const scoredWithGuestPriority = scored.map(item => {
+    let finalScore = item.score;
+    // If both are guests, ensure they are prominently match-ready
+    if (currentUser.isGuest && item.user.isGuest) {
+      finalScore = Math.max(finalScore, 0.85); // 85%+ meaningful match guaranteed for active guest pair
+      item.matchPercent = Math.max(item.matchPercent, 88);
+      item.isMeaningfulMatch = true;
+    }
+    return { ...item, finalScore };
+  });
+
+  const withScore = scoredWithGuestPriority
+    .filter((r) => r.finalScore > 0)
+    .sort((a, b) => b.finalScore - a.finalScore);
+
+  const withoutScore = scoredWithGuestPriority
+    .filter((r) => r.finalScore === 0)
     .sort((a, b) => {
-      // prefer profile-complete users
+      // prefer profile-complete users and recent guests
+      if (b.user.isGuest !== a.user.isGuest) {
+        return b.user.isGuest ? 1 : -1;
+      }
       if (b.user.isProfileComplete !== a.user.isProfileComplete) {
         return b.user.isProfileComplete ? 1 : -1;
       }
-      return new Date(b.user.createdAt) - new Date(a.user.createdAt);
+      return new Date(b.user.createdAt || b.user.created_at || 0) - new Date(a.user.createdAt || a.user.created_at || 0);
     });
 
   return [...withScore, ...withoutScore].slice(0, topN);

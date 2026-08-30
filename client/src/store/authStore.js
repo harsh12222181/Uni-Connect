@@ -13,6 +13,18 @@ export const useAuthStore = create(
       setAuth: (user, token) => set({ user, token }),
 
       loadUser: async () => {
+        const state = get();
+        // If current session is a guest session, fetch fresh guest profile
+        if (state.token && state.token.startsWith('guest-token')) {
+          try {
+            const res = await api.get('/auth/me');
+            set({ user: res.data });
+          } catch {
+            // Keep existing state if offline or transient error
+          }
+          return;
+        }
+
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
           set({ token: session.access_token });
@@ -29,8 +41,13 @@ export const useAuthStore = create(
       },
 
       login: async (email, password) => {
+        const emailTrim = (email || '').trim().toLowerCase();
+        if (!/^[a-zA-Z0-9._%+-]+@lpu\.in$/i.test(emailTrim)) {
+          return { success: false, message: 'Only official @lpu.in email addresses are allowed.' };
+        }
+
         set({ loading: true });
-        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: emailTrim, password });
         if (error) {
           set({ loading: false });
           return { success: false, message: error.message };
@@ -48,9 +65,14 @@ export const useAuthStore = create(
       },
 
       register: async (formData) => {
+        const emailTrim = (formData.email || '').trim().toLowerCase();
+        if (!/^[a-zA-Z0-9._%+-]+@lpu\.in$/i.test(emailTrim)) {
+          return { success: false, message: 'Only official @lpu.in email addresses are allowed.' };
+        }
+
         set({ loading: true });
         const { error } = await supabase.auth.signUp({
-          email: formData.email,
+          email: emailTrim,
           password: formData.password,
           options: {
             data: {
@@ -73,28 +95,42 @@ export const useAuthStore = create(
 
       guestLogin: async () => {
         set({ loading: true });
-        // Simulate network delay
-        await new Promise(resolve => setTimeout(resolve, 600));
-        
-        const guestUser = {
-          id: '00000000-0000-0000-0000-000000000000',
-          name: 'Guest Explorer',
-          email: 'guest@uniconnect.lpu',
-          role: 'student',
-          isGuest: true,
-          bio: 'I am exploring Uni Connect as a guest.',
-        };
-        
-        set({ 
-          token: 'guest-token-12345', 
-          user: guestUser, 
-          loading: false 
-        });
-        return { success: true };
+        try {
+          // Request a unique guest user session from the backend
+          const res = await api.post('/auth/guest');
+          const { token, user } = res.data;
+          set({
+            token,
+            user,
+            loading: false,
+          });
+          return { success: true };
+        } catch (err) {
+          // Fallback client-generated guest if network fails
+          const guestId = crypto.randomUUID ? crypto.randomUUID() : `guest-${Date.now()}`;
+          const fallbackGuest = {
+            id: guestId,
+            _id: guestId,
+            name: `Guest Explorer #${Math.floor(1000 + Math.random() * 9000)}`,
+            email: `guest.${guestId.slice(0, 6)}@uniconnect.lpu`,
+            role: 'student',
+            isGuest: true,
+            skills: ['React', 'Python', 'Node.js', 'Machine Learning'],
+            bio: 'Exploring Uni Connect as an interactive guest.',
+          };
+          set({
+            token: `guest-token:${guestId}`,
+            user: fallbackGuest,
+            loading: false,
+          });
+          return { success: true };
+        }
       },
 
       logout: async () => {
-        await supabase.auth.signOut();
+        try {
+          await supabase.auth.signOut();
+        } catch {}
         set({ user: null, token: null });
       },
 

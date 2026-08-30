@@ -3,6 +3,7 @@ import { useAuthStore } from '../store/authStore';
 import { Link2, GitBranch, ExternalLink, Globe, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../utils/api';
+import { getAvatarUrl } from '../utils/mediaUrl';
 import './SocialLinksPage.css';
 
 const PLATFORMS = [
@@ -93,7 +94,7 @@ const SocialLinksPage = () => {
 
         <div className="glass-card social-preview-card">
           <div className="preview-header">
-            <img src={user?.avatar ? `http://localhost:5000${user.avatar}` : ''} alt={user?.name} className="avatar preview-avatar" />
+            <img src={user?.avatar ? getAvatarUrl(user.avatar) : ''} alt={user?.name} className="avatar preview-avatar" />
             <h3>{user?.name}</h3>
             <p className="gradient-text">@lpu.in</p>
           </div>

@@ -9,14 +9,15 @@ const authMiddleware = async (req, res, next) => {
 
     const token = authHeader.split(' ')[1];
 
-    if (token === 'guest-token-12345') {
-      req.user = {
-        id: '00000000-0000-0000-0000-000000000000',
-        name: 'Guest Explorer',
-        email: 'guest@uniconnect.lpu',
-        role: 'student',
-        isGuest: true
-      };
+    if (token.startsWith('guest-token')) {
+      const { getGuestUser, createGuestUser } = require('../utils/guestManager');
+      const parts = token.split(':');
+      const guestId = parts.length > 1 ? parts[1] : null;
+      let guest = guestId ? getGuestUser(guestId) : null;
+      if (!guest) {
+        guest = createGuestUser(guestId ? { id: guestId } : {});
+      }
+      req.user = guest;
       return next();
     }
 

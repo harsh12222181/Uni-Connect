@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import api from '../utils/api';
+import { getAvatarUrl } from '../utils/mediaUrl';
 import { Users, Briefcase, Network, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
 import './Dashboard.css';
 
@@ -57,7 +58,7 @@ export default function Dashboard() {
         <div className="dashboard-hero glass-card">
           <div className="dashboard-hero-left">
             {user?.avatar ? (
-              <img src={`http://localhost:5000${user.avatar}`} alt={user?.name} className="dash-avatar" />
+              <img src={getAvatarUrl(user.avatar)} alt={user?.name} className="dash-avatar" />
             ) : (
               <div className="avatar-placeholder dash-avatar-placeholder">{initials}</div>
             )}

@@ -3,7 +3,12 @@ import { useAuthStore } from '../store/authStore';
 import { useDropzone } from 'react-dropzone';
 import api from '../utils/api';
 import { toast } from 'react-hot-toast';
+import { getAvatarUrl } from '../utils/mediaUrl';
 import { Upload, FileText, Link as LinkIcon, Save, X, Plus, GitBranch } from 'lucide-react';
+import * as pdfjsLib from 'pdfjs-dist';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.mjs?url';
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 import './EditProfile.css';
 
 const BRANCHES = ['CSE', 'CSE-AI', 'CSE-DS', 'IT', 'ECE', 'ME', 'CE', 'MBA', 'MCA', 'Other'];
@@ -63,16 +68,33 @@ export default function EditProfile() {
   const handleUploadCV = async () => {
     if (!cvFile) return;
     setUploading(true);
-    const formData = new FormData();
-    formData.append('cv', cvFile);
+    
     try {
-      const res = await api.post('/users/upload-cv', formData);
-      toast.success(`CV uploaded! Found ${res.data.skills?.length ?? 0} skills`);
-      updateUser({ skills: res.data.user?.skills ?? res.data.skills, cvPath: res.data.user?.cvPath });
+      // 1. Edge computing: Extract text from PDF on the client
+      const arrayBuffer = await cvFile.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      
+      let rawText = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const pageText = content.items.map(item => item.str).join(' ');
+        rawText += pageText + '\\n';
+      }
+
+      if (!rawText.trim()) {
+        throw new Error("Could not extract any text from this PDF.");
+      }
+
+      // 2. Send only the extracted text to the backend for skill matching
+      const res = await api.post('/users/process-cv-text', { rawText });
+      
+      toast.success(`CV processed locally! Found ${res.data.skills?.length ?? 0} skills`);
+      updateUser({ skills: res.data.user?.skills ?? res.data.skills });
       setSkills(res.data.user?.skills ?? res.data.skills ?? []);
       setCvFile(null);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Upload failed');
+      toast.error(err.response?.data?.message || err.message || 'Processing failed');
     } finally {
       setUploading(false);
     }
@@ -248,7 +270,7 @@ export default function EditProfile() {
               <h2 className="edit-section-title">Profile Picture</h2>
               <div className="avatar-center">
                 {user?.avatar ? (
-                  <img src={`http://localhost:5000${user.avatar}`} alt="Avatar" className="avatar-preview" />
+                  <img src={getAvatarUrl(user.avatar)} alt="Avatar" className="avatar-preview" />
                 ) : (
                   <div className="avatar-placeholder avatar-preview-placeholder">{initials}</div>
                 )}

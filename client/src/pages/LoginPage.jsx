@@ -16,6 +16,9 @@ export default function LoginPage() {
     e.preventDefault();
     const trimEmail = form.email.trim().toLowerCase();
     if (!trimEmail || !form.password) return toast.error('Fill in all fields');
+    if (!/^[a-zA-Z0-9._%+-]+@lpu\.in$/i.test(trimEmail)) {
+      return toast.error('Access restricted: Only @lpu.in email addresses are allowed');
+    }
     if (form.password.length < 6) return toast.error('Password must be at least 6 characters');
 
     const result = await login(trimEmail, form.password);
@@ -35,17 +38,17 @@ export default function LoginPage() {
           <Logo size="medium" />
         </div>
         <h1 className="auth-title">Welcome back</h1>
-        <p className="auth-sub">Sign in to your LPU network</p>
+        <p className="auth-sub">Sign in with your LPU account (@lpu.in)</p>
 
         <form onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
-            <label className="form-label">Email</label>
+            <label className="form-label">LPU Email</label>
             <div className="input-icon-wrap">
               <Mail size={16} className="input-icon" />
               <input
                 type="email"
                 className="form-input input-with-icon"
-                placeholder="yourname@example.com"
+                placeholder="yourname@lpu.in"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
                 id="login-email"
@@ -54,7 +57,16 @@ export default function LoginPage() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Password</label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+              <label className="form-label" style={{ margin: 0 }}>Password</label>
+              <Link
+                to="/forgot-password"
+                style={{ fontSize: 12, color: '#60a5fa', textDecoration: 'none', fontWeight: 500 }}
+                id="forgot-password-link"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <div className="input-icon-wrap">
               <Lock size={16} className="input-icon" />
               <input
@@ -90,8 +102,9 @@ export default function LoginPage() {
             }}
             className="btn btn-secondary"
             style={{ width: '100%', maxWidth: '300px', margin: '0 auto', display: 'flex', justifyContent: 'center' }}
+            id="try-without-login-btn"
           >
-            Or Try it for free
+            Try without login
           </button>
         </div>
       </div>

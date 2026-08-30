@@ -50,7 +50,7 @@ export default function LandingPage() {
           <Logo size="small" />
         </Link>
         <div className="landing-header-actions">
-          <button onClick={handleGuest} className="btn btn-secondary btn-sm" style={{ border: 'none', background: 'transparent' }}>Try for free</button>
+          <button onClick={handleGuest} className="btn btn-secondary btn-sm" style={{ border: 'none', background: 'transparent' }}>Try without login</button>
           <Link to="/login" className="btn btn-secondary btn-sm">Log in</Link>
           <Link to="/register" className="btn btn-primary btn-sm">Sign Up</Link>
         </div>
@@ -76,7 +76,7 @@ export default function LandingPage() {
             Get Started →
           </Link>
           <button onClick={handleGuest} className="btn btn-secondary btn-lg">
-            Try it for free
+            Try without login
           </button>
         </div>
 

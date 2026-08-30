@@ -1,0 +1,10 @@
+.tilt-wrapper {
+  will-change: transform;
+  transform-style: preserve-3d;
+  display: flex;
+  flex-direction: column;
+}
+
+.tilt-wrapper > * {
+  transform: translateZ(20px);
+}

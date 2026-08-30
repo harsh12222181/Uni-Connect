@@ -52,17 +52,18 @@ app.use('/api/users', require('./routes/users'));
 app.use('/api/referrals', require('./routes/referrals'));
 app.use('/api/connections', require('./routes/connections'));
 
-// Health check
+// Root & Health check
+app.get('/', (req, res) =>
+  res.json({ status: 'ok', message: 'UniConnect Backend API is running', health: '/api/health' })
+);
+
 app.get('/api/health', (req, res) =>
   res.json({ status: 'ok', message: 'UniConnect API running with Supabase' })
 );
 
-// ─── Main Socket.io Namespace (notifications, presence) ──────────────────────
-io.on('connection', (socket) => {
-  console.log(`[WS] User connected: ${socket.id}`);
-  socket.on('join', (userId) => socket.join(userId));
-  socket.on('disconnect', () => console.log(`[WS] Disconnected: ${socket.id}`));
-});
+// ─── Main Socket.io Namespace & WebRTC Calling Signaling ──────────────────────
+const { initCallSocket } = require('./sockets/callSocket');
+initCallSocket(io);
 
 // Export io for use in controllers (notifications)
 app.set('io', io);

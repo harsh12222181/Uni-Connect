@@ -1,5 +1,15 @@
 # Semantic Compatibility Networking Using Multi-Agent Recommendation Architecture, Vector Embedding Systems, and P2P WebRTC Communication for Intelligent University Connections
 
+---
+
+### Research Paper Metadata
+* **Author:** Harsh Kumar
+* **Affiliation:** Department of Computer Science & Engineering, Lovely Professional University
+* **Domain:** Distributed Systems, Natural Language Processing, Real-Time Communication (WebRTC), Recommender Systems
+* **Target Publication:** Academic Project Technical Report / IEEE Conference Format
+
+---
+
 ## Abstract
 
 Modern professional and academic networking platforms predominantly rely on explicit social graphs, manual keyword indexing, and static profile directories. While such systems facilitate basic digital discovery, they frequently fail to detect semantically meaningful compatibility between students and alumni who possess complementary technical skills, aligned research trajectories, or collaborative potential. Furthermore, traditional systems fail to provide integrated real-time peer-to-peer communication channels, resulting in high friction and fragmented user engagement.
@@ -27,21 +37,21 @@ Uni Connect addresses these challenges by introducing an end-to-end semantic net
 The platform follows a decoupled client-server architecture integrating specialized micro-agents:
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                           UNI CONNECT ARCHITECTURE                          │
-├─────────────────────────────────────────────────────────────────────────────┤
-│  Client (React 19, Zustand, WebRTC RTCPeerConnection, Socket.IO Client)     │
-├──────────────────────────────────────┬──────────────────────────────────────┤
-│  REST API Gateway & Middleware       │  Real-Time Signaling & Chat Bus     │
-│  (Express.js, JWT, Rate Limiter)     │  (Socket.IO, Multi-Socket Presence)  │
-├──────────────────────────────────────┴──────────────────────────────────────┤
-│  AI & Intelligence Engines:                                                 │
-│  • Resume Agent: PDF Text Extraction & Tokenization (pdf-parse, Compromise) │
-│  • Semantic Matcher Agent: Multi-Factor Weighted Jaccard & Role Scoring     │
-│  • Aura Agent: Google Gemini Generative Persona Summarizer                  │
-├─────────────────────────────────────────────────────────────────────────────┤
-│  Data Layer (Supabase PostgreSQL, In-Memory Multi-Session Guest Manager)   │
-└─────────────────────────────────────────────────────────────────────────────┘
++-----------------------------------------------------------------------------+
+|                           UNI CONNECT ARCHITECTURE                          |
++-----------------------------------------------------------------------------+
+|  Client (React 19, Zustand, WebRTC RTCPeerConnection, Socket.IO Client)     |
++--------------------------------------+--------------------------------------+
+|  REST API Gateway & Middleware       |  Real-Time Signaling & Chat Bus      |
+|  (Express.js, JWT, Rate Limiter)     |  (Socket.IO, Multi-Socket Presence)  |
++--------------------------------------+--------------------------------------+
+|  AI & Intelligence Engines:                                                 |
+|  * Resume Agent: PDF Text Extraction & Tokenization (pdf-parse, Compromise) |
+|  * Semantic Matcher Agent: Multi-Factor Weighted Jaccard & Role Scoring     |
+|  * Aura Agent: Google Gemini Generative Persona Summarizer                  |
++-----------------------------------------------------------------------------+
+|  Data Layer (Supabase PostgreSQL, In-Memory Multi-Session Guest Manager)    |
++-----------------------------------------------------------------------------+
 ```
 
 ### A. Multi-Agent Division of Responsibilities
